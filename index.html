@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trò Chơi Ghép Cặp: Pháp Luật & Đời Sống</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        .shake-animation {
+            animation: shake 0.4s ease-in-out;
+        }
+        .card-transition {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        /* Hiệu ứng chữ 3D màu đỏ gạch */
+        .text-3d-brick {
+            color: #d9381e; /* Màu đỏ gạch */
+            text-shadow: 
+                1px 1px 0 #9c2715,
+                2px 2px 0 #9c2715,
+                3px 3px 0 #9c2715,
+                4px 4px 0 #9c2715,
+                5px 5px 0 #9c2715,
+                6px 6px 5px rgba(0, 0, 0, 0.4);
+            letter-spacing: 2px;
+        }
+
+        /* Hiệu ứng 3D cho tiêu đề cột */
+        .text-3d-col {
+            text-shadow: 
+                1px 1px 0 #0f172a,
+                2px 2px 0 #0f172a,
+                3px 3px 0 #0f172a,
+                4px 4px 5px rgba(0, 0, 0, 0.6);
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body class="bg-green-800 h-screen w-screen overflow-hidden font-sans text-slate-800 flex flex-col relative">
+
+    <!-- Nút Chơi Lại ở góc trái -->
+    <button onclick="initGame()" class="absolute top-2 left-2 md:top-4 md:left-4 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg font-bold transition-all shadow-lg active:scale-95 text-xs md:text-sm z-50 flex items-center gap-1 border border-blue-400">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        Chơi lại
+    </button>
+
+    <div class="flex-1 flex flex-col max-w-6xl mx-auto w-full p-2 pt-1 md:p-3 md:pt-2 min-h-0 relative mt-8 md:mt-0">
+        <!-- Header -->
+        <div class="text-center mb-1 md:mb-2 shrink-0">
+            <h1 class="text-2xl md:text-4xl font-extrabold mb-1 uppercase text-3d-brick leading-none">Trò Chơi Ghép Cặp</h1>
+            <p class="text-sm md:text-base font-bold text-green-100">Hãy chọn một thẻ ở cột trái và tìm vế tương ứng ở cột phải để ghép thành câu hoàn chỉnh.</p>
+        </div>
+
+        <!-- Game Board -->
+        <div class="grid grid-cols-2 gap-2 md:gap-4 relative flex-1 min-h-0 pb-1 md:pb-2">
+            
+            <!-- Left Column -->
+            <div class="flex flex-col h-full min-h-0">
+                <h2 class="text-xl md:text-3xl font-extrabold text-white mb-1 border-b-2 border-blue-300 pb-1 text-center shrink-0 leading-none text-3d-col">Cột A</h2>
+                <div id="left-column" class="flex-1 flex flex-col gap-1.5 md:gap-3 min-h-0">
+                    <!-- Cards will be injected here -->
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="flex flex-col h-full min-h-0">
+                <h2 class="text-xl md:text-3xl font-extrabold text-white mb-1 border-b-2 border-green-300 pb-1 text-center shrink-0 leading-none text-3d-col">Cột B</h2>
+                <div id="right-column" class="flex-1 flex flex-col gap-1.5 md:gap-3 min-h-0">
+                    <!-- Cards will be injected here -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Victory Modal -->
+        <div id="victory-modal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4" style="background-color: rgba(255,255,255,0.85);">
+            <div class="bg-white p-8 rounded-2xl shadow-2xl text-center max-w-md border-2 border-green-500 transform scale-100 transition-transform">
+                <div class="text-6xl mb-4">🎉</div>
+                <h2 class="text-3xl font-bold text-green-600 mb-4">Chúc mừng!</h2>
+                <p class="text-slate-700 mb-6 text-lg">Bạn đã hoàn thành xuất sắc tất cả các cặp kiến thức pháp luật.</p>
+                <button onclick="initGame()" class="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-full font-bold text-lg transition-colors shadow-lg active:scale-95 w-full">
+                    Chơi lại ngay
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pairsData = [
+            { id: 1, left: "Quyền bất khả xâm phạm về thân thể", right: "Là quyền cơ bản của công dân được pháp luật bảo vệ" },
+            { id: 2, left: "Hành vi tự ý bắt, giam người khác", right: "Là hành vi vi phạm pháp luật và có thể bị xử lý hình sự" },
+            { id: 3, left: "Trường hợp phạm tội quả tang", right: "Là trường hợp được phép bắt người hợp pháp" },
+            { id: 4, left: "Việc đánh đập, tra tấn người khác", right: "Bị pháp luật nghiêm cấm vì xâm phạm thân thể và nhân phẩm" },
+            { id: 5, left: "Nâng cao hiểu biết pháp luật", right: "Giúp mỗi người tự bảo vệ bản thân và tôn trọng người khác" }
+        ];
+
+        let selectedLeft = null;
+        let selectedRight = null;
+        let isProcessing = false;
+        let matchedPairsCount = 0;
+
+        const leftColEl = document.getElementById('left-column');
+        const rightColEl = document.getElementById('right-column');
+        const victoryModal = document.getElementById('victory-modal');
+
+        // Styles for different card states
+        const styles = {
+            base: "card-transition flex-1 px-2 py-1 md:px-4 md:py-2 rounded-xl border-2 text-left w-full font-medium text-sm sm:text-base md:text-lg lg:text-xl flex items-center shadow-sm select-none leading-tight break-words",
+            normal: "bg-white border-slate-200 text-slate-700 hover:border-blue-400 hover:shadow-md cursor-pointer",
+            selected: "bg-blue-50 border-blue-500 text-blue-800 shadow-inner scale-[0.98]",
+            matched: "bg-green-50 border-green-400 text-green-700 opacity-60 cursor-default",
+            wrong: "bg-red-50 border-red-500 text-red-700 shake-animation"
+        };
+
+        function shuffleArray(array) {
+            const newArr = [...array];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        }
+
+        function createCard(item, side) {
+            const btn = document.createElement('button');
+            btn.className = `${styles.base} ${styles.normal}`;
+            btn.textContent = side === 'left' ? item.left : item.right;
+            btn.dataset.id = item.id;
+            btn.dataset.side = side;
+            btn.dataset.matched = "false";
+            
+            btn.onclick = () => handleCardClick(btn);
+            return btn;
+        }
+
+        function handleCardClick(clickedCard) {
+            // Ignore clicks if processing match, or if card is already matched
+            if (isProcessing || clickedCard.dataset.matched === "true") return;
+
+            const side = clickedCard.dataset.side;
+
+            // Handle deselecting the currently selected card
+            if (side === 'left' && selectedLeft === clickedCard) {
+                resetCardStyle(selectedLeft);
+                selectedLeft = null;
+                return;
+            }
+            if (side === 'right' && selectedRight === clickedCard) {
+                resetCardStyle(selectedRight);
+                selectedRight = null;
+                return;
+            }
+
+            // Select new card
+            if (side === 'left') {
+                if (selectedLeft) resetCardStyle(selectedLeft);
+                selectedLeft = clickedCard;
+            } else {
+                if (selectedRight) resetCardStyle(selectedRight);
+                selectedRight = clickedCard;
+            }
+
+            applyStyle(clickedCard, styles.selected);
+
+            // Check match if both sides are selected
+            if (selectedLeft && selectedRight) {
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            isProcessing = true;
+            const isMatch = selectedLeft.dataset.id === selectedRight.dataset.id;
+
+            if (isMatch) {
+                // Match success
+                setTimeout(() => {
+                    selectedLeft.dataset.matched = "true";
+                    selectedRight.dataset.matched = "true";
+                    
+                    applyStyle(selectedLeft, styles.matched);
+                    applyStyle(selectedRight, styles.matched);
+
+                    // Add checkmark icon visually
+                    selectedLeft.innerHTML += ' <span class="ml-auto text-green-500 text-xl">✓</span>';
+                    selectedRight.innerHTML += ' <span class="ml-auto text-green-500 text-xl">✓</span>';
+
+                    selectedLeft = null;
+                    selectedRight = null;
+                    isProcessing = false;
+                    
+                    matchedPairsCount++;
+
+                    if (matchedPairsCount === pairsData.length) {
+                        showVictory();
+                    }
+                }, 300);
+            } else {
+                // Match failed
+                setTimeout(() => {
+                    applyStyle(selectedLeft, styles.wrong);
+                    applyStyle(selectedRight, styles.wrong);
+                }, 100);
+
+                setTimeout(() => {
+                    resetCardStyle(selectedLeft);
+                    resetCardStyle(selectedRight);
+                    selectedLeft = null;
+                    selectedRight = null;
+                    isProcessing = false;
+                }, 800);
+            }
+        }
+
+        function applyStyle(element, styleClass) {
+            if (!element) return;
+            element.className = `${styles.base} ${styleClass}`;
+        }
+
+        function resetCardStyle(element) {
+            if (!element) return;
+            element.className = `${styles.base} ${styles.normal}`;
+        }
+
+        function showVictory() {
+            setTimeout(() => {
+                victoryModal.classList.remove('hidden');
+            }, 500);
+        }
+
+        function initGame() {
+            // Reset state
+            selectedLeft = null;
+            selectedRight = null;
+            isProcessing = false;
+            matchedPairsCount = 0;
+            victoryModal.classList.add('hidden');
+            
+            leftColEl.innerHTML = '';
+            rightColEl.innerHTML = '';
+
+            // Shuffle data independently for left and right columns
+            const shuffledLeft = shuffleArray(pairsData);
+            const shuffledRight = shuffleArray(pairsData);
+
+            // Render cards
+            shuffledLeft.forEach(item => {
+                leftColEl.appendChild(createCard(item, 'left'));
+            });
+
+            shuffledRight.forEach(item => {
+                rightColEl.appendChild(createCard(item, 'right'));
+            });
+        }
+
+        // Start the game on load
+        initGame();
+    </script>
+</body>
+</html>
